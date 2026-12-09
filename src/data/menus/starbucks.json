@@ -1,0 +1,109 @@
+{
+  "brand": "starbucks",
+  "brandName": "스타벅스",
+  "note": "초안입니다. 실제 사이렌오더 앱의 카테고리 순서와 메뉴명을 확인해서 고쳐 주세요. 카테고리/메뉴 순서가 곧 집계 화면의 정렬 순서입니다.",
+  "sizes": ["Tall", "Grande", "Venti"],
+  "milks": ["저지방", "무지방", "두유", "오트"],
+  "syrups": ["바닐라", "헤이즐넛", "카라멜", "클래식"],
+  "categories": [
+    {
+      "id": "coldbrew",
+      "name": "콜드 브루",
+      "options": ["shot", "milk", "syrup"],
+      "items": [
+        { "id": "cold-brew", "name": "콜드 브루", "temps": ["ICED"] },
+        { "id": "vanilla-cream-cold-brew", "name": "바닐라 크림 콜드 브루", "temps": ["ICED"] },
+        { "id": "dolce-cold-brew", "name": "돌체 콜드 브루", "temps": ["ICED"] },
+        { "id": "oat-cold-brew", "name": "오트 콜드 브루", "temps": ["ICED"] },
+        { "id": "nitro-vanilla-cream", "name": "나이트로 바닐라 크림", "temps": ["ICED"], "sizes": ["Tall", "Grande"] }
+      ]
+    },
+    {
+      "id": "espresso",
+      "name": "에스프레소",
+      "options": ["shot", "milk", "syrup"],
+      "items": [
+        { "id": "americano", "name": "카페 아메리카노", "temps": ["HOT", "ICED"] },
+        { "id": "caffe-latte", "name": "카페 라떼", "temps": ["HOT", "ICED"] },
+        { "id": "cappuccino", "name": "카푸치노", "temps": ["HOT", "ICED"] },
+        { "id": "caramel-macchiato", "name": "카라멜 마키아또", "temps": ["HOT", "ICED"] },
+        { "id": "caffe-mocha", "name": "카페 모카", "temps": ["HOT", "ICED"] },
+        { "id": "white-chocolate-mocha", "name": "화이트 초콜릿 모카", "temps": ["HOT", "ICED"] },
+        { "id": "dolce-latte", "name": "스타벅스 돌체 라떼", "temps": ["HOT", "ICED"] },
+        { "id": "vanilla-flat-white", "name": "바닐라 플랫 화이트", "temps": ["HOT", "ICED"] },
+        { "id": "blonde-vanilla-double-shot-macchiato", "name": "블론드 바닐라 더블 샷 마키아또", "temps": ["HOT", "ICED"] },
+        { "id": "decaf-americano", "name": "디카페인 카페 아메리카노", "temps": ["HOT", "ICED"] },
+        { "id": "decaf-latte", "name": "디카페인 카페 라떼", "temps": ["HOT", "ICED"] }
+      ]
+    },
+    {
+      "id": "frappuccino",
+      "name": "프라푸치노",
+      "options": ["shot", "milk", "syrup"],
+      "items": [
+        { "id": "java-chip-frappuccino", "name": "자바 칩 프라푸치노", "temps": ["ICED"] },
+        { "id": "double-espresso-chip-frappuccino", "name": "더블 에스프레소 칩 프라푸치노", "temps": ["ICED"] },
+        { "id": "caramel-frappuccino", "name": "카라멜 프라푸치노", "temps": ["ICED"] },
+        { "id": "white-chocolate-mocha-frappuccino", "name": "화이트 초콜릿 모카 프라푸치노", "temps": ["ICED"] },
+        { "id": "espresso-frappuccino", "name": "에스프레소 프라푸치노", "temps": ["ICED"] },
+        { "id": "chocolate-cream-chip-frappuccino", "name": "초콜릿 크림 칩 프라푸치노", "temps": ["ICED"] },
+        { "id": "matcha-cream-frappuccino", "name": "제주 유기농 말차로 만든 크림 프라푸치노", "temps": ["ICED"] }
+      ]
+    },
+    {
+      "id": "blended",
+      "name": "블렌디드",
+      "options": ["syrup"],
+      "items": [
+        { "id": "mango-passion-tea-blended", "name": "망고 패션 티 블렌디드", "temps": ["ICED"] },
+        { "id": "strawberry-delight-yogurt-blended", "name": "딸기 딜라이트 요거트 블렌디드", "temps": ["ICED"] },
+        { "id": "mango-banana-blended", "name": "망고 바나나 블렌디드", "temps": ["ICED"] }
+      ]
+    },
+    {
+      "id": "refresher",
+      "name": "리프레셔 · 피지오",
+      "options": [],
+      "items": [
+        { "id": "strawberry-acai-refresher", "name": "딸기 아사이 레모네이드 스타벅스 리프레셔", "temps": ["ICED"] },
+        { "id": "mango-dragonfruit-refresher", "name": "망고 용과 레모네이드 스타벅스 리프레셔", "temps": ["ICED"] },
+        { "id": "cool-lime-fizzio", "name": "쿨 라임 피지오", "temps": ["ICED"] }
+      ]
+    },
+    {
+      "id": "teavana",
+      "name": "티바나",
+      "options": ["milk", "syrup"],
+      "items": [
+        { "id": "grapefruit-honey-black-tea", "name": "자몽 허니 블랙 티", "temps": ["HOT", "ICED"] },
+        { "id": "yuja-mint-tea", "name": "유자 민트 티", "temps": ["HOT", "ICED"] },
+        { "id": "chai-tea-latte", "name": "차이 티 라떼", "temps": ["HOT", "ICED"] },
+        { "id": "matcha-latte", "name": "제주 유기농 말차 라떼", "temps": ["HOT", "ICED"] },
+        { "id": "earl-grey-tea", "name": "얼 그레이 티", "temps": ["HOT", "ICED"] },
+        { "id": "chamomile-tea", "name": "캐모마일 블렌드 티", "temps": ["HOT", "ICED"] },
+        { "id": "mint-tea", "name": "민트 블렌드 티", "temps": ["HOT", "ICED"] },
+        { "id": "youthberry-tea", "name": "유스베리 티", "temps": ["HOT", "ICED"] },
+        { "id": "hibiscus-tea", "name": "히비스커스 블렌드 티", "temps": ["HOT", "ICED"] }
+      ]
+    },
+    {
+      "id": "brewed",
+      "name": "브루드 커피",
+      "options": ["shot", "milk", "syrup"],
+      "items": [
+        { "id": "brewed-coffee", "name": "오늘의 커피", "temps": ["HOT"] },
+        { "id": "iced-coffee", "name": "아이스 커피", "temps": ["ICED"] }
+      ]
+    },
+    {
+      "id": "etc",
+      "name": "기타",
+      "options": ["shot", "milk", "syrup"],
+      "items": [
+        { "id": "signature-chocolate", "name": "시그니처 초콜릿", "temps": ["HOT", "ICED"] },
+        { "id": "steamed-milk", "name": "스팀 우유", "temps": ["HOT"] },
+        { "id": "milk", "name": "우유", "temps": ["ICED"] }
+      ]
+    }
+  ]
+}

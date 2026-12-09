@@ -1,0 +1,124 @@
+rules_version = '2';
+
+// 커피 주문 모으기 보안 규칙
+// - 모든 사용자는 익명 로그인(uid)으로 구분한다.
+// - 담당자 = rooms/{roomId}/hosts/{uid} 문서가 있는 사용자.
+//   이 문서는 담당자 키의 SHA-256 값이 방의 hostKeyHash와 같을 때만 만들 수 있다.
+// - 만료(expiresAt)가 지난 방은 아무도 읽거나 쓸 수 없다. 실제 삭제는 GitHub Actions가 한다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function roomPath(roomId) {
+      return /databases/$(database)/documents/rooms/$(roomId);
+    }
+
+    function isHost(roomId) {
+      return signedIn() && exists(/databases/$(database)/documents/rooms/$(roomId)/hosts/$(request.auth.uid));
+    }
+
+    function isStr(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    match /rooms/{roomId} {
+      function validRoomText(d) {
+        return isStr(d.title, 0, 40) && isStr(d.storeName, 0, 30) && isStr(d.memo, 0, 100);
+      }
+
+      allow read: if signedIn() && resource.data.expiresAt > request.time;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['title', 'storeName', 'memo', 'brand', 'status', 'hostKeyHash', 'createdAt', 'expiresAt'])
+        && request.resource.data.keys().hasAll(['title', 'storeName', 'memo', 'brand', 'status', 'hostKeyHash', 'createdAt', 'expiresAt'])
+        && validRoomText(request.resource.data)
+        && request.resource.data.brand in ['starbucks']
+        && request.resource.data.status == 'open'
+        && request.resource.data.hostKeyHash is string
+        && request.resource.data.hostKeyHash.matches('^[0-9a-f]{64}$')
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd');
+
+      allow update: if isHost(roomId)
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'title', 'storeName', 'memo'])
+        && request.resource.data.status in ['open', 'closed', 'ordered']
+        && validRoomText(request.resource.data);
+
+      allow delete: if false;
+
+      match /hosts/{uid} {
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow list: if false;
+
+        // 방을 만들 때(같은 batch)와 담당자 링크로 들어올 때 모두 getAfter로 방 정보를 읽는다.
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['key'])
+          && isStr(request.resource.data.key, 32, 128)
+          && getAfter(roomPath(roomId)).data.expiresAt > request.time
+          && hashing.sha256(request.resource.data.key).toHexString().lower()
+             == getAfter(roomPath(roomId)).data.hostKeyHash;
+
+        allow update, delete: if false;
+      }
+
+      match /orders/{orderId} {
+        function room() {
+          return get(roomPath(roomId)).data;
+        }
+
+        function roomAlive() {
+          return room().expiresAt > request.time;
+        }
+
+        function validOrder(d) {
+          return d.keys().hasOnly(['forName', 'menuId', 'customMenuName', 'temperature', 'size', 'extraShots', 'milk', 'syrups', 'memo', 'ownerUid', 'checked', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['forName', 'menuId', 'customMenuName', 'temperature', 'size', 'extraShots', 'milk', 'syrups', 'memo', 'ownerUid', 'checked', 'createdAt', 'updatedAt'])
+            && isStr(d.forName, 1, 20)
+            && ((isStr(d.menuId, 1, 60) && d.customMenuName == null)
+                || (d.menuId == null && isStr(d.customMenuName, 1, 30)))
+            && d.temperature in ['HOT', 'ICED']
+            && d.size in ['Tall', 'Grande', 'Venti']
+            && d.extraShots is int && d.extraShots >= 0 && d.extraShots <= 5
+            && isStr(d.milk, 0, 10)
+            && d.syrups is list && d.syrups.size() <= 4
+            && isStr(d.memo, 0, 50)
+            && d.checked is bool
+            && d.updatedAt == request.time;
+        }
+
+        allow read: if signedIn() && roomAlive();
+
+        allow create: if signedIn()
+          && roomAlive()
+          && (room().status == 'open' || isHost(roomId))
+          && validOrder(request.resource.data)
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.checked == false
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if signedIn()
+          && roomAlive()
+          && validOrder(request.resource.data)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (
+            isHost(roomId)
+            || (resource.data.ownerUid == request.auth.uid
+                && room().status == 'open'
+                && request.resource.data.checked == resource.data.checked)
+          );
+
+        allow delete: if signedIn()
+          && roomAlive()
+          && (isHost(roomId) || (resource.data.ownerUid == request.auth.uid && room().status == 'open'));
+      }
+    }
+  }
+}
