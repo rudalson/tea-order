@@ -1,3 +1,5 @@
+const STORAGE_KEY = 'teaorder:hostKeys';
+
 /** 추측할 수 없는 담당자 키 (256비트, base64url) */
 export function generateHostKey(): string {
   const bytes = new Uint8Array(32);
@@ -22,4 +24,29 @@ export function participantUrl(roomId: string): string {
 export function hostUrl(roomId: string, hostKey: string): string {
   // '#' 뒤는 서버로 전송되지 않으므로 로그에 키가 남지 않는다.
   return `${location.origin}/r/${roomId}/host#k=${hostKey}`;
+}
+
+export function loadHostKeys(): Record<string, string> {
+  try {
+    const keys: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    if (!keys || typeof keys !== 'object' || Array.isArray(keys)) return {};
+    return Object.fromEntries(
+      Object.entries(keys).filter(([id, key]) => /^[\w-]+$/.test(id) && typeof key === 'string' && key),
+    );
+  } catch {
+    return {};
+  }
+}
+
+export function loadHostKey(roomId: string): string | undefined {
+  const key = loadHostKeys()[roomId];
+  return typeof key === 'string' ? key : undefined;
+}
+
+export function saveHostKey(roomId: string, key: string) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...loadHostKeys(), [roomId]: key }));
+  } catch {
+    /* 저장 공간이 없거나 비공개 모드면 조용히 무시 */
+  }
 }

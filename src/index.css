@@ -133,7 +133,7 @@ body {
   color: var(--color-coffee-dark);
 }
 
-.hero-copy p {
+.hero-copy > p {
   max-width: 26rem;
   margin-top: 1.15rem;
   color: var(--color-muted);

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DrinkShowcase from '../components/DrinkShowcase';
+import RecentHostRooms from '../components/RecentHostRooms';
 import SiteHeader from '../components/SiteHeader';
 import { DEFAULT_BRAND, LIMITS } from '../types';
 
@@ -51,6 +52,7 @@ export default function HomePage() {
             <a href="#new-room" className="btn-primary hero-cta">
               주문 방 만들기 <span className="action-arrow" aria-hidden="true">↘</span>
             </a>
+            <RecentHostRooms />
           </div>
           <DrinkShowcase />
         </section>

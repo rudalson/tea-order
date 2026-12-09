@@ -1,3 +1,4 @@
+import { FirebaseError } from 'firebase/app';
 import {
   Timestamp,
   addDoc,
@@ -5,6 +6,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   onSnapshot,
   orderBy,
   query,
@@ -17,8 +19,7 @@ import {
 } from 'firebase/firestore';
 import { db, ensureUser } from '../firebase';
 import type { DrinkSpec, Order, Room, RoomStatus } from '../types';
-import { generateHostKey, sha256Hex } from './hostKey';
-import { saveHostKey } from './storage';
+import { generateHostKey, saveHostKey, sha256Hex } from './hostKey';
 
 const ROOM_TTL_DAYS = 7;
 
@@ -63,7 +64,11 @@ export async function claimHost(roomId: string, hostKey: string): Promise<boolea
   const user = await ensureUser();
   const ref = hostRef(roomId, user.uid);
   const existing = await getDoc(ref);
-  if (existing.exists()) return existing.data().key === hostKey;
+  if (existing.exists()) {
+    if (existing.data().key !== hostKey) return false;
+    saveHostKey(roomId, hostKey);
+    return true;
+  }
   try {
     await setDoc(ref, { key: hostKey });
     saveHostKey(roomId, hostKey);
@@ -85,6 +90,27 @@ function toRoom(id: string, data: DocumentData): Room {
     createdAt: data.createdAt ?? null,
     expiresAt: data.expiresAt,
   };
+}
+
+export async function getOpenHostRooms(hostKeys: Record<string, string>) {
+  await ensureUser();
+  const results = await Promise.allSettled(Object.entries(hostKeys).map(async ([roomId, key]) => {
+    try {
+      const snapshot = await getDocFromServer(roomRef(roomId));
+      if (!snapshot.exists()) return null;
+      const room = toRoom(snapshot.id, snapshot.data());
+      if (room.status !== 'open' || await sha256Hex(key) !== room.hostKeyHash) return null;
+      return room;
+    } catch (error) {
+      // 만료되었거나 삭제된 방은 Firestore 규칙이 조회를 차단한다.
+      if (error instanceof FirebaseError && error.code === 'permission-denied') return null;
+      throw error;
+    }
+  }));
+
+  const rooms = results.flatMap((result) => result.status === 'fulfilled' && result.value ? [result.value] : []);
+  rooms.sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
+  return { rooms, incomplete: results.some((result) => result.status === 'rejected') };
 }
 
 function toOrder(snap: QueryDocumentSnapshot): Order {

@@ -8,7 +8,7 @@ import SiteHeader from '../components/SiteHeader';
 import StatusBadge from '../components/StatusBadge';
 import SummaryView from '../components/SummaryView';
 import { ensureUser } from '../firebase';
-import { hostUrl, participantUrl } from '../lib/hostKey';
+import { hostUrl, loadHostKey, participantUrl } from '../lib/hostKey';
 import { getBrandMenu } from '../lib/menu';
 import {
   addOrder,
@@ -20,7 +20,7 @@ import {
   subscribeRoom,
   updateOrder,
 } from '../lib/rooms';
-import { loadHostKey, saveLastName, saveRecentDrink } from '../lib/storage';
+import { saveLastName, saveRecentDrink } from '../lib/storage';
 import { buildCopyText, groupOrders, type DrinkGroup } from '../lib/summary';
 import { DEFAULT_BRAND, type DrinkSpec, type Order, type Room, type RoomStatus } from '../types';
 import NotFoundPage from './NotFoundPage';
