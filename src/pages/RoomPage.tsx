@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import CopyButton from '../components/CopyButton';
 import OrderList from '../components/OrderList';
-import OrderSheet from '../components/OrderSheet';
+import RoomLoading from '../components/RoomLoading';
+import ShareRoomLink from '../components/ShareRoomLink';
 import SiteHeader from '../components/SiteHeader';
 import StatusBadge from '../components/StatusBadge';
 import SummaryView from '../components/SummaryView';
@@ -21,10 +22,11 @@ import {
 } from '../lib/rooms';
 import { loadHostKey, saveLastName, saveRecentDrink } from '../lib/storage';
 import { buildCopyText, groupOrders, type DrinkGroup } from '../lib/summary';
-import type { DrinkSpec, Order, Room, RoomStatus } from '../types';
+import { DEFAULT_BRAND, type DrinkSpec, type Order, type Room, type RoomStatus } from '../types';
 import NotFoundPage from './NotFoundPage';
 
 type Sheet = { mode: 'add' } | { mode: 'edit'; order: Order } | null;
+type OrderSheetComponent = typeof import('../components/OrderSheet').default;
 type HostState = 'none' | 'checking' | 'yes' | 'invalid';
 
 function readHashKey(hash: string): string | undefined {
@@ -33,8 +35,7 @@ function readHashKey(hash: string): string | undefined {
 
 export default function RoomPage({ host }: { host: boolean }) {
   const { roomId = '' } = useParams();
-  const location = useLocation();
-  const justCreated = Boolean((location.state as { justCreated?: boolean } | null)?.justCreated);
+  const { hash } = useLocation();
 
   const [uid, setUid] = useState<string | null>(null);
   const [room, setRoom] = useState<Room | null | undefined>(undefined);
@@ -43,11 +44,13 @@ export default function RoomPage({ host }: { host: boolean }) {
   const [hostState, setHostState] = useState<HostState>(host ? 'checking' : 'none');
   const [tab, setTab] = useState<'summary' | 'people'>(host ? 'summary' : 'people');
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [OrderSheet, setOrderSheet] = useState<OrderSheetComponent | null>(null);
+  const [sheetLoading, setSheetLoading] = useState(false);
   const [actionError, setActionError] = useState('');
 
   const hostKey = useMemo(
-    () => (host ? readHashKey(location.hash) ?? loadHostKey(roomId) : loadHostKey(roomId)),
-    [host, location.hash, roomId],
+    () => (host ? readHashKey(hash) ?? loadHostKey(roomId) : loadHostKey(roomId)),
+    [host, hash, roomId],
   );
   const isHost = hostState === 'yes';
 
@@ -80,23 +83,14 @@ export default function RoomPage({ host }: { host: boolean }) {
     };
   }, [host, uid, roomId, hostKey]);
 
-  const brand = room?.brand ?? 'starbucks';
+  const brand = room?.brand ?? DEFAULT_BRAND;
   const brandMenu = getBrandMenu(brand);
   const groups = useMemo(() => groupOrders(brand, orders), [brand, orders]);
   const checkedCount = orders.filter((o) => o.checked).length;
 
   if (loadError) return <NotFoundPage message="방이 없거나 기간(7일)이 지나 삭제되었어요." />;
   if (room === null) return <NotFoundPage message="방을 찾을 수 없어요. 링크를 다시 확인해 주세요." />;
-  if (room === undefined || !uid) {
-    return (
-      <div className="site-shell">
-        <SiteHeader />
-        <main className="card mx-auto mt-12 max-w-md py-10 text-center text-muted">
-          <p role="status">주문 방을 불러오는 중…</p>
-        </main>
-      </div>
-    );
-  }
+  if (room === undefined || !uid) return <RoomLoading />;
 
   const canOrder = room.status === 'open' || isHost;
   const canEdit = (o: Order) => isHost || (o.ownerUid === uid && room.status === 'open');
@@ -105,6 +99,27 @@ export default function RoomPage({ host }: { host: boolean }) {
   const personCount = new Set(orders.map((o) => o.forName.trim())).size;
   const joinLink = participantUrl(roomId);
   const manageLink = isHost && hostKey ? hostUrl(roomId, hostKey) : undefined;
+
+  async function openSheet(next: NonNullable<Sheet>) {
+    if (sheetLoading) return;
+    setActionError('');
+    if (OrderSheet) {
+      setSheet(next);
+      return;
+    }
+
+    setSheetLoading(true);
+    try {
+      const { default: LoadedSheet } = await import('../components/OrderSheet');
+      setOrderSheet(() => LoadedSheet);
+      setSheet(next);
+    } catch (error) {
+      console.error(error);
+      setActionError('주문 창을 열지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setSheetLoading(false);
+    }
+  }
 
   async function run(action: () => Promise<void>) {
     setActionError('');
@@ -182,6 +197,8 @@ export default function RoomPage({ host }: { host: boolean }) {
           </Link>
         )}
 
+        {manageLink && <ShareRoomLink url={joinLink} title={room.title || '커피 주문'} />}
+
         {actionError && <p role="alert" className="card text-sm text-danger">{actionError}</p>}
 
         {room.status !== 'open' && !isHost && (
@@ -200,11 +217,17 @@ export default function RoomPage({ host }: { host: boolean }) {
                 <button
                   type="button"
                   className="btn-primary min-h-11 w-full lg:w-auto"
-                  disabled={!canOrder}
-                  onClick={() => setSheet({ mode: 'add' })}
+                  disabled={!canOrder || sheetLoading}
+                  aria-busy={sheetLoading}
+                  onClick={() => openSheet({ mode: 'add' })}
                 >
-                  {canOrder && <span aria-hidden="true" className="text-lg leading-none">+</span>}
-                  {canOrder ? (myCount > 0 ? '한 잔 더 주문하기' : '내 음료 주문하기') : '주문이 마감되었어요'}
+                  {sheetLoading ? (
+                    <><span className="button-spinner" aria-hidden="true" /> 주문 창 여는 중…</>
+                  ) : canOrder ? (
+                    <><span aria-hidden="true" className="text-lg leading-none">+</span> {myCount > 0 ? '한 잔 더 주문하기' : '내 음료 주문하기'}</>
+                  ) : (
+                    '주문이 마감되었어요'
+                  )}
                 </button>
               </div>
             </div>
@@ -237,7 +260,7 @@ export default function RoomPage({ host }: { host: boolean }) {
                   orders={[...orders.filter(isMine), ...orders.filter((o) => !isMine(o))]}
                   canEdit={canEdit}
                   isMine={isMine}
-                  onEdit={(order) => setSheet({ mode: 'edit', order })}
+                  onEdit={(order) => openSheet({ mode: 'edit', order })}
                   onDelete={removeOrder}
                 />
               )}
@@ -267,22 +290,15 @@ export default function RoomPage({ host }: { host: boolean }) {
                 </div>
               )}
 
-              <details open={justCreated || orders.length === 0} className="group border-y border-line py-2">
-                <summary className="flex min-h-9 items-center justify-between gap-2 list-none text-sm font-semibold">
-                  링크 공유 <span className="text-muted group-open:rotate-180" aria-hidden="true">⌄</span>
+              <details className="group border-y border-line py-2">
+                <summary className="flex min-h-11 items-center justify-between gap-2 list-none text-sm font-semibold">
+                  담당자 링크 보기 <span className="text-muted group-open:rotate-180" aria-hidden="true">⌄</span>
                 </summary>
                 <div className="space-y-4 pb-2 pt-1">
                   <div>
-                    <label htmlFor="join-link" className="mb-1 block text-sm font-semibold">참여자 링크</label>
-                    <div className="flex gap-2">
-                      <input id="join-link" className="input text-sm" readOnly value={joinLink} />
-                      <CopyButton text={joinLink} label="복사" className="btn-primary shrink-0" />
-                    </div>
-                  </div>
-                  <div>
                     <label htmlFor="manage-link" className="mb-1 block text-sm font-semibold">담당자 링크</label>
                     <div className="flex gap-2">
-                      <input id="manage-link" className="input text-sm" readOnly value={manageLink} aria-describedby="manage-link-help" />
+                      <input id="manage-link" className="input" inputMode="none" readOnly value={manageLink} aria-describedby="manage-link-help" onFocus={(event) => event.target.select()} />
                       <CopyButton text={manageLink} label="복사" className="btn-ghost shrink-0" />
                     </div>
                     <p id="manage-link-help" className="mt-2 text-xs leading-relaxed text-muted">다른 기기에서 관리할 때 필요해요. 개인적으로 보관하세요.</p>
@@ -318,7 +334,7 @@ export default function RoomPage({ host }: { host: boolean }) {
         </div>
       </main>
 
-      {sheet && (
+      {sheet && OrderSheet && (
         <OrderSheet
           brand={brand}
           heading={sheet.mode === 'edit' ? '주문 수정' : '음료 주문'}

@@ -24,7 +24,11 @@ function writeJson(key: string, value: unknown) {
 }
 
 export function loadLastName(): string {
-  return localStorage.getItem(KEY_NAME) ?? '';
+  try {
+    return localStorage.getItem(KEY_NAME) ?? '';
+  } catch {
+    return '';
+  }
 }
 
 export function saveLastName(name: string) {

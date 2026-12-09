@@ -1,5 +1,5 @@
 import starbucks from '../data/menus/starbucks.json';
-import type { DrinkSpec, OptionKind, Temperature } from '../types';
+import { DEFAULT_BRAND, type DrinkSpec, type OptionKind, type Temperature } from '../types';
 
 export interface MenuItem {
   id: string;
@@ -27,8 +27,6 @@ export interface BrandMenu {
 const MENUS: Record<string, BrandMenu> = {
   starbucks: starbucks as BrandMenu,
 };
-
-export const DEFAULT_BRAND = 'starbucks';
 
 export function getBrandMenu(brand: string): BrandMenu {
   return MENUS[brand] ?? MENUS[DEFAULT_BRAND];
@@ -86,7 +84,7 @@ export function drinkTitle(brand: string, spec: DrinkSpec): string {
 }
 
 /** 예: ["샷 +1", "오트", "바닐라"] */
-export function drinkOptionLabels(spec: DrinkSpec): string[] {
+export function drinkOptionLabels(spec: Pick<DrinkSpec, 'extraShots' | 'milk' | 'syrups'>): string[] {
   const labels: string[] = [];
   if (spec.extraShots > 0) labels.push(`샷 +${spec.extraShots}`);
   if (spec.milk) labels.push(spec.milk);

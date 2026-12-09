@@ -1,5 +1,13 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, onAuthStateChanged, signInAnonymously, type User } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  onAuthStateChanged,
+  signInAnonymously,
+  type User,
+} from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 // 웹앱 설정값은 브라우저에 공개되는 값입니다. 실제 보호는 firestore.rules가 담당합니다.
@@ -13,7 +21,9 @@ const firebaseConfig = {
 };
 
 export const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
+export const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+});
 export const db = getFirestore(app);
 
 let pending: Promise<User> | null = null;

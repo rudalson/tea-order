@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { copyText } from '../lib/clipboard';
 
 export default function CopyButton({
   text,
@@ -9,29 +10,21 @@ export default function CopyButton({
   label: string;
   className?: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => clearTimeout(timeout.current), []);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // 일부 인앱 브라우저는 clipboard API를 막는다.
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    const copied = await copyText(text);
+    setFeedback(copied ? '✓ 복사됨' : '복사 실패');
+    clearTimeout(timeout.current);
+    timeout.current = setTimeout(() => setFeedback(''), 2000);
   }
 
   return (
     <button type="button" onClick={copy} className={className}>
-      <span aria-live="polite">{copied ? '✓ 복사됨' : label}</span>
+      <span aria-live="polite">{feedback || label}</span>
     </button>
   );
 }

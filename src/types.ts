@@ -1,5 +1,7 @@
 import type { Timestamp } from 'firebase/firestore';
 
+export const DEFAULT_BRAND = 'starbucks';
+
 export type Temperature = 'HOT' | 'ICED';
 export type RoomStatus = 'open' | 'closed' | 'ordered';
 export type OptionKind = 'shot' | 'milk' | 'syrup';

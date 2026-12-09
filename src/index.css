@@ -255,12 +255,14 @@ body {
   animation: product-in 1080ms var(--motion-out) both;
 }
 
+.drink-slot picture { display: block; height: 100%; }
+
 .drink-slot[data-slot='left'] .drink-product,
 .drink-slot[data-slot='right'] .drink-product { animation-delay: 110ms; }
 
 .drink-caption {
   display: grid;
-  grid-template-columns: 2.65rem minmax(0, 11.5rem) 2.65rem;
+  grid-template-columns: 2.75rem minmax(0, 11.5rem) 2.75rem;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
@@ -283,8 +285,8 @@ body {
 
 .carousel-button {
   display: grid;
-  width: 2.65rem;
-  height: 2.65rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
   border: 1px solid #b59477;
   border-radius: 50%;
@@ -409,7 +411,7 @@ body {
 
 .order-dialog {
   position: fixed;
-  inset: auto 0 0;
+  inset: auto 0 var(--sheet-bottom, 0px);
   width: 100%;
   max-width: none;
   max-height: none;
@@ -422,6 +424,16 @@ body {
   color: var(--color-ink);
   box-shadow: 0 24px 90px #2d1a1666;
 }
+
+.order-sheet-layout { max-height: var(--sheet-height, 92dvh); }
+.order-sheet-scroll { scroll-padding-block: 0.75rem; }
+
+.order-sheet-footer {
+  padding-block: 0.75rem max(1rem, env(safe-area-inset-bottom));
+}
+
+.order-dialog[data-keyboard='true'] .order-sheet-footer { padding-block: 0.5rem; }
+.order-dialog :where(button) { min-height: 2.75rem; }
 
 .order-dialog[open] { animation: sheet-in 430ms var(--motion-spring) both; }
 .order-dialog[data-closing='true'] { animation: none; pointer-events: none; }

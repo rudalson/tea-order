@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 
 const drinks = [
-  { name: '아이스 카페 라떼', image: '/iced-latte.webp', tint: '#e9c293' },
-  { name: '따뜻한 카페 라떼', image: '/hot-latte.webp', tint: '#ead2a8' },
-  { name: '자몽 허니 블랙 티', image: '/grapefruit-tea.webp', tint: '#eeb98e' },
+  { name: '아이스 카페 라떼', image: 'iced-latte', tint: '#e9c293' },
+  { name: '따뜻한 카페 라떼', image: 'hot-latte', tint: '#ead2a8' },
+  { name: '자몽 허니 블랙 티', image: 'grapefruit-tea', tint: '#eeb98e' },
 ];
 
 const slots = ['center', 'right', 'left'];
@@ -63,15 +63,19 @@ export default function DrinkShowcase() {
               className="drink-slot"
               data-slot={slots[(index - active + drinks.length) % drinks.length]}
             >
-              <img
-                className="drink-product"
-                src={drink.image}
-                alt=""
-                width="760"
-                height="760"
-                draggable={false}
-                fetchPriority={index === 0 ? 'high' : 'auto'}
-              />
+              <picture>
+                <source media="(max-width: 47.99rem)" srcSet={`/${drink.image}-mobile.webp`} />
+                <img
+                  className="drink-product"
+                  src={`/${drink.image}.webp`}
+                  alt=""
+                  width="760"
+                  height="760"
+                  draggable={false}
+                  fetchPriority={index === 0 ? 'high' : 'low'}
+                  decoding={index === 0 ? 'auto' : 'async'}
+                />
+              </picture>
             </div>
           ))}
         </div>

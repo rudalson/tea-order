@@ -2,9 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DrinkShowcase from '../components/DrinkShowcase';
 import SiteHeader from '../components/SiteHeader';
-import { createRoom } from '../lib/rooms';
-import { DEFAULT_BRAND } from '../lib/menu';
-import { LIMITS } from '../types';
+import { DEFAULT_BRAND, LIMITS } from '../types';
 
 const steps = [
   { title: '참여자 링크 공유하기', detail: '방을 만든 뒤 참여자 링크를 단체 채팅방에 보내세요.' },
@@ -25,8 +23,9 @@ export default function HomePage() {
     setBusy(true);
     setError('');
     try {
+      const { createRoom } = await import('../lib/rooms');
       const { roomId, hostKey } = await createRoom({ title, storeName, memo, brand: DEFAULT_BRAND });
-      navigate(`/r/${roomId}/host#k=${hostKey}`, { state: { justCreated: true } });
+      navigate(`/r/${roomId}/host#k=${hostKey}`);
     } catch (err) {
       console.error(err);
       setError('방을 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
