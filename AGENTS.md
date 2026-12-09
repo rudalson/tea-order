@@ -21,4 +21,6 @@ There is no unit-test runner or coverage target. For user-facing changes, check 
 
 ## Commits and Pull Requests
 
-Use short, imperative commit subjects. In pull requests, describe the change and how you verified it, link the relevant issue when available, and include screenshots for visible UI changes.
+Write both the commit subject and body in Korean. Keep the subject short and imperative. In the body, describe the motivation, changes, and verification in detail.
+
+In pull requests, describe the change and how you verified it, link the relevant issue when available, and include screenshots for visible UI changes.
