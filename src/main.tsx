@@ -5,11 +5,14 @@ import './index.css';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 import RoomLoading from './components/RoomLoading';
+import { initializePwa } from './lib/pwa';
 
 const RoomPage = lazy(() => import('./pages/RoomPage').catch((error: unknown) => {
   console.error(error);
   return { default: () => <RoomLoading failed /> };
 }));
+
+initializePwa();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

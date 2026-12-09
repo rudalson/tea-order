@@ -26,6 +26,18 @@ export function hostUrl(roomId: string, hostKey: string): string {
   return `${location.origin}/r/${roomId}/host#k=${hostKey}`;
 }
 
+export function parseHostLink(value: string) {
+  try {
+    const url = new URL(value.trim(), location.origin);
+    const match = /^\/r\/([\w-]+)\/host\/?$/.exec(url.pathname);
+    const hostKey = new URLSearchParams(url.hash.slice(1)).get('k');
+    if (url.origin !== location.origin || !match || !hostKey || !/^[\w-]{32,128}$/.test(hostKey)) return null;
+    return { roomId: match[1], hostKey };
+  } catch {
+    return null;
+  }
+}
+
 export function loadHostKeys(): Record<string, string> {
   try {
     const keys: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
